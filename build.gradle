@@ -3,7 +3,7 @@ plugins {
     id 'application'
 }
 
-group = 'ru.coutvv'
+group = 'com.lomovtsev'
 version = '1.2'
 
 java {
@@ -16,7 +16,7 @@ tasks.withType(JavaCompile).configureEach {
 }
 
 application {
-    mainClass = 'ru.coutvv.detime.app.DeClock'
+    mainClass = 'com.lomovtsev.detime.app.DeClock'
 }
 
 repositories {
