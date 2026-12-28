@@ -1,76 +1,81 @@
 package ru.coutvv.detime.temporal;
 
 import java.time.Duration;
+import java.time.temporal.ChronoUnit;
 import java.time.temporal.Temporal;
 import java.time.temporal.TemporalUnit;
+import java.util.Objects;
 
 /**
- * временные единицы десятичных часов
- *
- * @author coutvv
+ * Units of French Revolutionary decimal time and calendar.
+ * <p>
+ * One decimal day is divided into 10 decimal hours, each hour into
+ * 100 decimal minutes and each minute into 100 decimal seconds.
+ * Therefore one decimal second is 0.864 SI seconds, one decimal hour is
+ * 2.4 conventional hours, and a decimal day is still 24 conventional hours.
  */
 public enum DecimalChronoUnit implements TemporalUnit {
 
     /**
-     * 1 десятичная секунда == 0,864 обычной секунды
+     * 1 decimal second = 0.864 SI seconds.
      */
-    SECOND("second", Duration.ofNanos(864000000)),
+    SECOND("decimal second", Duration.ofNanos(864_000_000L), false, false),
 
     /**
-     * В минуте 100 десятичных секунд
+     * 100 decimal seconds = 86.4 SI seconds.
      */
-    MINUTE("minute", Duration.ofNanos(100*SECOND.getDuration().toNanos())),
+    MINUTE("decimal minute", Duration.ofMillis(86_400L), false, false),
 
     /**
-     * В часе 100 десятичных минут
+     * 100 decimal minutes = 8640 SI seconds = 2.4 conventional hours.
      */
-    HOUR("hour", Duration.ofNanos(100 * MINUTE.getDuration().toNanos())),
+    HOUR("decimal hour", Duration.ofSeconds(8_640L), false, false),
 
     /**
-     * В дне 10 десятичных часов
+     * 10 decimal hours = 24 conventional hours.
      */
-    DAY("day", Duration.ofNanos(10 * HOUR.getDuration().toNanos())),
+    DAY("day", Duration.ofDays(1), true, false),
 
     /**
-     * Декада(она же неделя) состоит из 10 дней
+     * 10 days — the Republican ten-day week.
      */
-    DECADE("decade", Duration.ofNanos(10 * DAY.getDuration().toNanos())),
+    DECADE("décade", Duration.ofDays(10), true, false),
 
     /**
-     * Месяц состоит из трёх декад
+     * 3 décades = 30 days.
      */
-    MONTH("names", Duration.ofNanos(3 * DECADE.getDuration().toNanos())),
+    MONTH("month", Duration.ofDays(30), true, false),
 
-    /** TODO: неправильный дурэйшен
-     * Олимпийская неделя обычного года
-     * Этот отрезок времени прибавляется к концу года
+    /**
+     * 5 complementary days at the end of a common year.
      */
-    OLYMPIC_WEEK("olympicWeek", Duration.of(5, DAY)),
+    OLYMPIC_WEEK("olympic week", Duration.ofDays(5), true, false),
 
-    /** TODO: неправильный дурэйшен
-     * Олимпийская неделя високосного года
-     * Этот отрезок времени прибавляется к концу года
+    /**
+     * 6 complementary days at the end of a leap year.
      */
-    LEAP_OLYMPIC_WEEK("leapOlympicWeek", Duration.of(6, DAY)),
+    LEAP_OLYMPIC_WEEK("leap olympic week", Duration.ofDays(6), true, false),
 
-    /** TODO: неправильный дурэйшен
-     * Год такой же как и обычный по времени
-     * но состоит из 12 десятичных месяцев и
-     * олимпийской недели
+    /**
+     * Nominal common year: 12 months plus 5 complementary days = 365 days.
      */
-    YEAR("year", Duration.of(12, MONTH).plus(OLYMPIC_WEEK.duration)),
+    YEAR("common year", Duration.ofDays(365), true, true),
 
-    /** TODO: неправильный дурэйшен
-     * Високосный год
+    /**
+     * Nominal leap year: 12 months plus 6 complementary days = 366 days.
      */
-    LEAP_YEAR("leapYear", Duration.of(12, MONTH).plus(LEAP_OLYMPIC_WEEK.duration));
+    LEAP_YEAR("leap year", Duration.ofDays(366), true, true);
 
-    String name;
-    Duration duration;
+    private final String displayName;
+    private final Duration duration;
+    private final boolean dateBased;
+    private final boolean estimated;
 
-    DecimalChronoUnit(String name, Duration estimatedDuration) {
-        this.name = name;
-        this.duration = estimatedDuration;
+    DecimalChronoUnit(String displayName, Duration duration, boolean dateBased, boolean estimated) {
+        this.displayName = displayName;
+        this.duration = duration;
+        this.dateBased = dateBased;
+        this.estimated = estimated;
     }
 
     @Override
@@ -78,39 +83,44 @@ public enum DecimalChronoUnit implements TemporalUnit {
         return duration;
     }
 
-    /**
-     * TODO:
-     * @return
-     */
     @Override
     public boolean isDurationEstimated() {
-        return false;
+        return estimated;
     }
 
     @Override
     public boolean isDateBased() {
-        return false;
+        return dateBased;
     }
 
     @Override
     public boolean isTimeBased() {
-        return false;
+        return !dateBased;
     }
 
-    /**
-     * TODO:
-     * @param temporal
-     * @param amount
-     * @param <R>
-     * @return
-     */
     @Override
+    @SuppressWarnings("unchecked")
     public <R extends Temporal> R addTo(R temporal, long amount) {
-        return null;
+        Objects.requireNonNull(temporal, "temporal");
+        if (dateBased) {
+            long days = Math.multiplyExact(amount, duration.toDays());
+            return (R) temporal.plus(days, ChronoUnit.DAYS);
+        }
+        return (R) temporal.plus(duration.multipliedBy(amount));
     }
 
     @Override
     public long between(Temporal temporal1Inclusive, Temporal temporal2Exclusive) {
-        return 0;
+        Objects.requireNonNull(temporal1Inclusive, "temporal1Inclusive");
+        Objects.requireNonNull(temporal2Exclusive, "temporal2Exclusive");
+        if (dateBased) {
+            return ChronoUnit.DAYS.between(temporal1Inclusive, temporal2Exclusive) / duration.toDays();
+        }
+        return ChronoUnit.NANOS.between(temporal1Inclusive, temporal2Exclusive) / duration.toNanos();
+    }
+
+    @Override
+    public String toString() {
+        return displayName;
     }
 }

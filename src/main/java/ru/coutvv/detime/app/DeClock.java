@@ -1,20 +1,30 @@
 package ru.coutvv.detime.app;
 
-import ru.coutvv.detime.DeTime;
+import ru.coutvv.detime.DecimalTime;
+import ru.coutvv.detime.RepublicanDate;
+import ru.coutvv.detime.format.RepublicanDateTimeFormatter;
 import ru.coutvv.detime.temporal.DecimalChronoUnit;
 
+import java.time.ZonedDateTime;
+
 /**
- * simple terminal decimal clock
- *
- * @author coutvv    2019-08-04
+ * Simple terminal clock showing the French Republican date and decimal time.
  */
-public class DeClock {
-	public static void main(String[] args) throws InterruptedException {
-		System.out.println(DecimalChronoUnit.SECOND.getDuration().toMillis());
-		for(;;) {
-			DeTime now = DeTime.now();
-			System.out.println(now.getHour() + ":" + now.getMinute() + ":" + now.getSeconds());
-			Thread.sleep(DecimalChronoUnit.SECOND.getDuration().toMillis());
-		}
-	}
+public final class DeClock {
+
+    private DeClock() {
+    }
+
+    public static void main(String[] args) throws InterruptedException {
+        RepublicanDateTimeFormatter dateFormatter = RepublicanDateTimeFormatter.FRENCH_DATE;
+        RepublicanDateTimeFormatter timeFormatter =
+                RepublicanDateTimeFormatter.ofPattern("HH:mm:ss");
+        while (true) {
+            ZonedDateTime now = ZonedDateTime.now();
+            RepublicanDate date = RepublicanDate.from(now.toLocalDate());
+            DecimalTime time = DecimalTime.from(now.toLocalTime());
+            System.out.println(date.format(dateFormatter) + "  " + time.format(timeFormatter));
+            Thread.sleep(DecimalChronoUnit.SECOND.getDuration().toMillis());
+        }
+    }
 }
